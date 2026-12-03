@@ -6,11 +6,12 @@ from oitg.circuits import clifford
 from ..sequence_generator import SequenceProgram
 from .one_qubit_clifford_group import SingleQubitClifford as SQC
 
-MOD32 = np.int64(4294967296)   # 2**32
+MOD32 = np.int64(4294967296)  # 2**32
 SHIFT29 = np.int64(29)
 SHIFT17 = np.int64(17)
 SHIFT13 = np.int64(13)
-SHIFT5  = np.int64(5)
+SHIFT5 = np.int64(5)
+
 
 def pack_to_32bit(values: list):
     """Pack four rotation codes into a 32-bit register value.
@@ -38,6 +39,7 @@ def pack_to_32bit(values: list):
 
     return result
 
+
 def pad_gate(gate: list):
     """Pad a gate in place to four rotation entries using identity code 4.
 
@@ -53,6 +55,7 @@ def pad_gate(gate: list):
         gate.append(4)
     return gate
 
+
 def dense_to_sparse(d: int):
     """Map a dense Clifford index to the corresponding sparse table index.
 
@@ -62,11 +65,12 @@ def dense_to_sparse(d: int):
     Returns:
         The index mapped into the sparse 0-to-31 layout, leaving every fourth
         sparse entry unused."""
-    k = d // 3       # block index (0–7)
-    r = d % 3        # remainder (0–2)
+    k = d // 3  # block index (0–7)
+    r = d % 3  # remainder (0–2)
     return (k << 2) + r
 
-def set_clifford_rbm_LUT(seq_prog: SequenceProgram, label: str = "init", register = 3):
+
+def set_clifford_rbm_LUT(seq_prog: SequenceProgram, label: str = "init", register=3):
     """Append a 32-entry lookup table for single-qubit Clifford rotations.
 
     Args:
@@ -97,16 +101,17 @@ def set_clifford_rbm_LUT(seq_prog: SequenceProgram, label: str = "init", registe
     for i in range(32):
         if i % 4 != 3:
             seq_prog.initialize_register(
-                    register_index=register,
-                    value=pack_to_32bit(pad_gate(clifford_set[clifford_index])),
-                    comment=str(pad_gate(clifford_set[clifford_index])),
-                    label=label,
-                )
+                register_index=register,
+                value=pack_to_32bit(pad_gate(clifford_set[clifford_index])),
+                comment=str(pad_gate(clifford_set[clifford_index])),
+                label=label,
+            )
             seq_prog.add_jump(jump_to="extract", label=label)
             clifford_index += 1
         else:
             seq_prog.add_nop(label=label)
             seq_prog.add_nop(label=label)
+
 
 def matrix_sequence_multiplication(seq_matrices: list[np.ndarray]) -> np.ndarray:
     """Multiply a sequence of matrices from left to right.
@@ -122,6 +127,7 @@ def matrix_sequence_multiplication(seq_matrices: list[np.ndarray]) -> np.ndarray
     for i in seq_matrices[1:]:
         s = np.dot(s, i)
     return s
+
 
 def parallel_matrix_multiply(matrices: list[np.ndarray], num_workers: int = 4):
     """Multiply a matrix sequence by processing chunks in worker processes.
@@ -146,6 +152,7 @@ def parallel_matrix_multiply(matrices: list[np.ndarray], num_workers: int = 4):
 
     return matrix_sequence_multiplication(chunks_results)
 
+
 def wrap32(x: np.int64) -> np.int64:
     """Wrap an integer into the unsigned 32-bit range using NumPy arithmetic.
 
@@ -158,6 +165,7 @@ def wrap32(x: np.int64) -> np.int64:
     x = np.int64(x)
     x = x % MOD32
     return x
+
 
 def xorshift(seed: np.int64) -> np.int64:
     """Advance the 32-bit xorshift pseudorandom-number state once.
@@ -174,7 +182,10 @@ def xorshift(seed: np.int64) -> np.int64:
     seed ^= wrap32(seed << SHIFT5)
     return wrap32(seed)
 
-def generate_random_sequence(seed: np.int64, sequence_length: int, restrict_to_24_values: bool = True) -> list[int]:
+
+def generate_random_sequence(
+    seed: np.int64, sequence_length: int, restrict_to_24_values: bool = True
+) -> list[int]:
     """Generate Clifford indices from the xorshift pseudorandom sequence.
 
     Args:
@@ -192,21 +203,37 @@ def generate_random_sequence(seed: np.int64, sequence_length: int, restrict_to_2
     p = np.int64((2**29 - 1) // 3)
 
     LUT = {
-        0: 0, 1: 1, 2: 2,
-        4: 3, 5: 4, 6: 5,
-        8: 6, 9: 7, 10: 8,
-        12: 9, 13: 10, 14: 11,
-        16: 12, 17: 13, 18: 14,
-        20: 15, 21: 16, 22: 17,
-        24: 18, 25: 19, 26: 20,
-        28: 21, 29: 22, 30: 23,
+        0: 0,
+        1: 1,
+        2: 2,
+        4: 3,
+        5: 4,
+        6: 5,
+        8: 6,
+        9: 7,
+        10: 8,
+        12: 9,
+        13: 10,
+        14: 11,
+        16: 12,
+        17: 13,
+        18: 14,
+        20: 15,
+        21: 16,
+        22: 17,
+        24: 18,
+        25: 19,
+        26: 20,
+        28: 21,
+        29: 22,
+        30: 23,
     }
 
     while len(rng_sequence) < sequence_length:
         seed = xorshift(seed)
 
         if restrict_to_24_values:
-            top3 = int(seed >> SHIFT29)          # now always 0..7
+            top3 = int(seed >> SHIFT29)  # now always 0..7
             first_three_bits = top3 << 2
             last_bits = int(seed - ((seed >> SHIFT29) << SHIFT29))
 
@@ -223,7 +250,15 @@ def generate_random_sequence(seed: np.int64, sequence_length: int, restrict_to_2
 
     return rng_sequence
 
-def randomized_benchmarking_sequence(seed: int, number_of_gates: int, desired_net_clifford: int | None = None, interleaving_clifford: int | None = None, parallel: bool = True, num_workers: int = 4) -> list[int]:
+
+def randomized_benchmarking_sequence(
+    seed: int,
+    number_of_gates: int,
+    desired_net_clifford: int | None = None,
+    interleaving_clifford: int | None = None,
+    parallel: bool = True,
+    num_workers: int = 4,
+) -> list[int]:
     rb_clifford_indices: list[int] = generate_random_sequence(
         seed=seed,
         sequence_length=number_of_gates - 1,  # the last gate is the recovery gate
@@ -278,6 +313,7 @@ def randomized_benchmarking_sequence(seed: int, number_of_gates: int, desired_ne
     rb_clifford_indices.append(recovery_gate_index)
     return rb_clifford_indices
 
+
 def oitg_rbm_estimation(
     seed: int,
     number_of_gates: int,
@@ -310,13 +346,14 @@ def oitg_rbm_estimation(
     # Calculate the net Clifford gate index
     # rb_clifford_indices list is ordered in time of application, therefore we have
     # |ψ'⟩ = Gn...G2⋅G1|ψ⟩ , meaning that the net gate is the product of the gates in reverse order
-    #get_all_rbm_ptm_hash()
-    rb_clifford_indices = generate_random_sequence(seed=seed, sequence_length=number_of_gates-1)
+    # get_all_rbm_ptm_hash()
+    rb_clifford_indices = generate_random_sequence(
+        seed=seed, sequence_length=number_of_gates - 1
+    )
 
-    #print(rb_clifford_indices)
+    # print(rb_clifford_indices)
     seq_gates = [SQC(i).pauli_transfer_matrix for i in rb_clifford_indices]
     reversed_seq_gates = list(reversed(seq_gates))
-
 
     if not parallel:
         net_gate = matrix_sequence_multiplication(reversed_seq_gates)
@@ -340,8 +377,8 @@ def oitg_rbm_estimation(
     rb_clifford_indices.append(recovery_gate_index)
     return rb_clifford_indices
 
-def get_all_rbm_ptm_hash() -> list[int]:
 
+def get_all_rbm_ptm_hash() -> list[int]:
     """Print the hash associated with each single-qubit Clifford PTM.
 
     Returns:
@@ -353,5 +390,3 @@ def get_all_rbm_ptm_hash() -> list[int]:
         print(SQC.get_hash_from_PLT(gate))
 
     return None
-
-

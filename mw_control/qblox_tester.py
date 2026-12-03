@@ -1,4 +1,4 @@
-""" This is a demo for how to generate qblox code without having to connect to hardware. See examples folder for more."""
+"""This is a demo for how to generate qblox code without having to connect to hardware. See examples folder for more."""
 
 from .qblox_main import QBLOX
 
@@ -12,7 +12,7 @@ qcm.set_amplitude(1.0)
 qcm.set_pulse_duration(10e-6)
 qcm.set_pulse_separation(50e-6)
 qcm.set_ramping(40e-9, ramping_function="linear")
-qcm.set_label('MAIN')
+qcm.set_label("MAIN")
 
 # Adds q1asm code to output a single frequency
 qcm.single_frequency()

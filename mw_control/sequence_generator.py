@@ -80,7 +80,10 @@ class SequenceProgram:
     MIN_REGISTER_VALUE = -MAX_REGISTER_VALUE - 1
 
     def __init__(
-        self, waveform_mapping: None | dict[str, int] = None, indentation: bool = True, synchronisation: bool = True
+        self,
+        waveform_mapping: None | dict[str, int] = None,
+        indentation: bool = True,
+        synchronisation: bool = True,
     ) -> None:
         self.waveform_mapping = waveform_mapping
         self.seq_prog = ""
@@ -123,7 +126,9 @@ class SequenceProgram:
         return seq_dict
 
     @classmethod
-    def ordered_dict_to_seq_prog(cls, seq_dict: OrderedDict, indentation: bool = True) -> str:
+    def ordered_dict_to_seq_prog(
+        cls, seq_dict: OrderedDict, indentation: bool = True
+    ) -> str:
         """
         Convert an OrderedDict of sequences into a formatted string representation.
 
@@ -148,6 +153,68 @@ class SequenceProgram:
                 else:
                     seq_prog += f"{instruction}\n"
         return seq_prog.strip()
+
+    @classmethod
+    def indent(cls, text: str) -> str:
+        """
+        Indent each line of the given text with a tab character.
+
+        Parameters
+        ----------
+        text : str
+            The text to be indented.
+
+        Returns
+        -------
+        str
+            The indented text.
+        """
+        return "\t" + text.replace("\n", "\n\t")
+
+    @classmethod
+    def format_instructions(
+        cls,
+        instructions: (
+            tuple[str, str | None, str | None]
+            | list[tuple[str, str | None, str | None]]
+        ),
+        name_width: int = 15,
+        args_width: int = 19,
+        indentation: bool = True,
+    ) -> str:
+        """
+        Format a list or a single tuple of instructions into a string with specified widths for name and arguments, optionally adding indentation.
+
+        Parameters
+        ----------
+        instructions : tuple of (str, str or None, str or None) or list of tuple of (str, str or None, str or None)
+            A single instruction tuple or a list of instruction tuples. Each tuple contains:
+            - name (str): The name of the instruction.
+            - args (str or None): The arguments for the instruction, if any.
+            - comment (str or None): An optional comment for the instruction.
+        name_width : int, optional
+            The width to format the instruction name. Defaults to 15.
+        args_width : int, optional
+            The width to format the instruction arguments. Defaults to 19.
+        indentation : bool, optional
+            Whether to indent the formatted instructions. Defaults to True.
+
+        Returns
+        -------
+        str
+            The formatted instructions as a string.
+        """
+        if isinstance(instructions, list):
+            formatted_instructions = "\n".join(
+                f"{name:<{name_width}} {args if args else '':<{args_width}} {'# ' + comment if comment else ''}".rstrip()
+                for name, args, comment in instructions
+            )
+        else:
+            name, args, comment = instructions
+            formatted_instructions = f"{name:<{name_width}} {args if args else '':<{args_width}} {'# ' + comment if comment else ''}".rstrip()
+        if indentation:
+            return cls.indent(formatted_instructions)
+        return formatted_instructions
 
     def insert_instruction(
         self,
@@ -186,7 +253,9 @@ class SequenceProgram:
         seq_prog_dict = self.seq_prog_to_ordered_dict(self.seq_prog)
 
         # Insert the new instruction
-        list_instructions: list[str] = [line.strip() for line in instructions.strip().split("\n")]
+        list_instructions: list[str] = [
+            line.strip() for line in instructions.strip().split("\n")
+        ]
         seq_prog_dict[label] += list_instructions
 
         # Convert OrderedDict back to seq_prog
@@ -229,7 +298,9 @@ class SequenceProgram:
             If position is neither 'first' nor 'last'.
         """
         if label in self.seq_labels:
-            raise ValueError(f"{label} is already used as a section in the sequence program")
+            raise ValueError(
+                f"{label} is already used as a section in the sequence program"
+            )
 
         if isinstance(place_after, str) and (place_after not in self.seq_labels):
             raise ValueError(f"{place_after} is not a section of the sequence program")
@@ -369,9 +440,7 @@ class SequenceProgram:
         register_name = f"R{iterator_register_index}"
 
         if not comment:
-            comment = (
-                f"if val({register_name}-1)>0: go to '{goto_label}' and continue from there again"
-            )
+            comment = f"if val({register_name}-1)>0: go to '{goto_label}' and continue from there again"
         instruction = self.format_instructions(
             ("loop", register_name + ",@" + goto_label, comment),
             indentation=indentation,
@@ -476,11 +545,14 @@ class SequenceProgram:
         register_name_copy = f"R{register_index_copy}"
         register_name_paste = f"R{register_index_paste}"
         instruction = self.format_instructions(
-            ("move", f"{register_name_copy},{register_name_paste}", comment), indentation=indentation
+            ("move", f"{register_name_copy},{register_name_paste}", comment),
+            indentation=indentation,
         )
         self.insert_instruction(instruction, label=label, indentation=indentation)
 
-    def add_pulse_to_all_triggers(self, label: str | None = None, indentation: bool = True) -> None:
+    def add_pulse_to_all_triggers(
+        self, label: str | None = None, indentation: bool = True
+    ) -> None:
         """
         Add pulse instructions to all triggers.
 
@@ -494,7 +566,11 @@ class SequenceProgram:
         instructions = self.format_instructions(
             [
                 ("set_mrk", "15", "turn all markers channels ON"),
-                ("upd_param", "800", None), # Needs to be quite wide for artiq to catch it
+                (
+                    "upd_param",
+                    "800",
+                    None,
+                ),  # Needs to be quite wide for artiq to catch it
                 ("set_mrk", "0", "turn all markers channels OFF"),
                 ("upd_param", "4", None),
             ],
@@ -534,7 +610,9 @@ class SequenceProgram:
             If the values are not within the valid range or not valid registers.
         """
         if instruction_type not in ["freq", "phase", "phase_delta"]:
-            raise ValueError(f"{instruction_type=} is neither 'freq', 'phase', nor 'phase_delta'.")
+            raise ValueError(
+                f"{instruction_type=} is neither 'freq', 'phase', nor 'phase_delta'."
+            )
 
         if (isinstance(value, str)) and not value.startswith("R"):
             raise ValueError(f"{value=} must either be a valid register or an int.")
@@ -551,7 +629,9 @@ class SequenceProgram:
 
         match instruction_type:
             case "freq":
-                if isinstance(value, float | int) and not (min_freq <= value <= max_freq):
+                if isinstance(value, float | int) and not (
+                    min_freq <= value <= max_freq
+                ):
                     raise ValueError(
                         f"Frequency must be within the range [{min_freq}, {max_freq}] MHz."
                     )
@@ -627,11 +707,17 @@ class SequenceProgram:
                 instruction_cmd = "set_awg_gain"
 
         instruction = self.format_instructions(
-            (instruction_cmd, f"{values[0]},{values[1]}", comment), indentation=indentation
+            (instruction_cmd, f"{values[0]},{values[1]}", comment),
+            indentation=indentation,
         )
         self.insert_instruction(instruction, label=label, indentation=indentation)
 
-    def add_stop(self, reset_awg_offs: bool = True, indentation: bool = True, add_stop: bool=False) -> None:
+    def add_stop(
+        self,
+        reset_awg_offs: bool = True,
+        indentation: bool = True,
+        add_stop: bool = False,
+    ) -> None:
         """
         Add a stop instruction to the sequence program.
 
@@ -669,7 +755,9 @@ class SequenceProgram:
         indentation : bool, optional
             Whether to maintain indentation in the sequence program. Default is True.
         """
-        instruction = self.format_instructions(("nop", None, None), indentation=indentation)
+        instruction = self.format_instructions(
+            ("nop", None, None), indentation=indentation
+        )
         self.insert_instruction(instruction, label=label, indentation=indentation)
 
     def add_jump(
@@ -759,7 +847,9 @@ class SequenceProgram:
         indentation : bool, optional
             Whether to maintain indentation in the sequence program. Default is True.
         """
-        comment = f"play waveform {values[0]} on path0 and waveform {values[1]} on path1"
+        comment = (
+            f"play waveform {values[0]} on path0 and waveform {values[1]} on path1"
+        )
         instruction = self.format_instructions(
             ("play", f"{values[0]},{values[1]},{play_time}", comment),
             indentation=indentation,
@@ -823,7 +913,9 @@ class SequenceProgram:
                 ],
                 indentation=indentation,
             )
-            self.insert_instruction(instructions, label=waveform_label, indentation=indentation)
+            self.insert_instruction(
+                instructions, label=waveform_label, indentation=indentation
+            )
 
         self.add_jump(
             jump_to=waveform_label,
@@ -835,7 +927,7 @@ class SequenceProgram:
         self,
         output_register_index: int,
         working_register_index: int,
-        #place_after: str | None = None,
+        # place_after: str | None = None,
         label: str | None = None,
         indentation: bool = True,
     ) -> None:
@@ -861,7 +953,7 @@ class SequenceProgram:
         r_out = f"R{output_register_index}"
         r_work = f"R{working_register_index}"
 
-        #self.add_label("xorshift", place_after=place_after)
+        # self.add_label("xorshift", place_after=place_after)
         xor = ("xor", f"{r_out},{r_work},{r_out}", None)
         nop = ("nop", None, None)
         instructions = self.format_instructions(
@@ -956,7 +1048,11 @@ class SequenceProgram:
                             nop,
                             ("add", f"{r_out},1,{r_out}", None),
                             nop,
-                            ("jmp", f"{shift}", "Next extract the pulses from the assigned gate"),
+                            (
+                                "jmp",
+                                f"{shift}",
+                                "Next extract the pulses from the assigned gate",
+                            ),
                         ]
                     ),
                     label=label,
@@ -981,31 +1077,28 @@ class SequenceProgram:
                 )
 
     def set_marker(
-            self,
-            marker_value: int,
-            label: str | None = None,
-            comment: str | None = None
+        self, marker_value: int, label: str | None = None, comment: str | None = None
     ) -> None:
-        """ Adds set marker instruction"""
+        """Adds set marker instruction"""
 
         self.insert_instruction(
-                self.format_instructions(
-                    [
-                        ("set_mrk", str(marker_value), comment),
-                    ]
-                ),
-                label=label,
-            )
+            self.format_instructions(
+                [
+                    ("set_mrk", str(marker_value), comment),
+                ]
+            ),
+            label=label,
+        )
 
     def add_send_register(
-            self,
-            register: int,
-            id: int,
-            wait: int = 4,
-            label: str | None = None,
-            comment: str | None = None
+        self,
+        register: int,
+        id: int,
+        wait: int = 4,
+        label: str | None = None,
+        comment: str | None = None,
     ) -> None:
-        """ Inserts an instruction to send a register via LINQ"""
+        """Inserts an instruction to send a register via LINQ"""
 
         self.insert_instruction(
             self.format_instructions(
@@ -1017,14 +1110,14 @@ class SequenceProgram:
         )
 
     def add_send_value(
-            self,
-            value: int,
-            id: int,
-            wait: int = 4,
-            label: str | None = None,
-            comment: str | None = None
+        self,
+        value: int,
+        id: int,
+        wait: int = 4,
+        label: str | None = None,
+        comment: str | None = None,
     ) -> None:
-        """ Inserts an instruction to send a value via LINQ"""
+        """Inserts an instruction to send a value via LINQ"""
 
         self.insert_instruction(
             self.format_instructions(
@@ -1034,69 +1127,6 @@ class SequenceProgram:
             ),
             label=label,
         )
-
-    @classmethod
-    def indent(cls, text: str) -> str:
-        """
-        Indent each line of the given text with a tab character.
-
-        Parameters
-        ----------
-        text : str
-            The text to be indented.
-
-        Returns
-        -------
-        str
-            The indented text.
-        """
-        return "\t" + text.replace("\n", "\n\t")
-
-    @classmethod
-    def format_instructions(
-        cls,
-        instructions: tuple[str, str | None, str | None] | list[tuple[str, str | None, str | None]],
-        name_width: int = 15,
-        args_width: int = 19,
-        indentation: bool = True,
-    ) -> str:
-        """
-        Format a list or a single tuple of instructions into a string with specified widths for name and arguments, optionally adding indentation.
-
-        Parameters
-        ----------
-        instructions : tuple of (str, str or None, str or None) or list of tuple of (str, str or None, str or None)
-            A single instruction tuple or a list of instruction tuples. Each tuple contains:
-            - name (str): The name of the instruction.
-            - args (str or None): The arguments for the instruction, if any.
-            - comment (str or None): An optional comment for the instruction.
-        name_width : int, optional
-            The width to format the instruction name. Defaults to 15.
-        args_width : int, optional
-            The width to format the instruction arguments. Defaults to 19.
-        indentation : bool, optional
-            Whether to indent the formatted instructions. Defaults to True.
-
-        Returns
-        -------
-        str
-            The formatted instructions as a string.
-        """
-        if isinstance(instructions, list):
-            formatted_instructions = "\n".join(
-                f"{name:<{name_width}} {args if args else '':<{args_width}} {'# ' + comment if comment else ''}".rstrip()
-                for name, args, comment in instructions
-            )
-        else:
-            name, args, comment = instructions
-            formatted_instructions = f"{name:<{name_width}} {args if args else '':<{args_width}} {'# ' + comment if comment else ''}".rstrip()
-        if indentation:
-            return cls.indent(formatted_instructions)
-        return formatted_instructions
-
-    def __str__(self) -> str:
-        self.trim_sequence_program()
-        return self.seq_prog
 
     def add_unpack_bytes_subroutine(
         self,
@@ -1128,10 +1158,14 @@ class SequenceProgram:
             Passed to format_instructions / insert_instruction for consistent formatting.
         """
         if len(dest_register_indices) != 4:
-            raise ValueError("dest_register_indices must be a list of exactly 4 register indices.")
+            raise ValueError(
+                "dest_register_indices must be a list of exactly 4 register indices."
+            )
         for r in [src_register_index] + dest_register_indices:
             if not (0 <= r <= self.MAX_REGISTER_INDEX):
-                raise ValueError(f"register index {r} out of range (0..{self.MAX_REGISTER_INDEX})")
+                raise ValueError(
+                    f"register index {r} out of range (0..{self.MAX_REGISTER_INDEX})"
+                )
 
         r_src = f"R{src_register_index}"
         r_dests = [f"R{ri}" for ri in dest_register_indices]
@@ -1147,7 +1181,13 @@ class SequenceProgram:
             instrs.append(("nop", None, None))
             # only add asr if shift > 0
             if shift > 0:
-                instrs.append(("asr", f"{dest},{shift},{dest}", f"shift down {shift} bits into LSB"))
+                instrs.append(
+                    (
+                        "asr",
+                        f"{dest},{shift},{dest}",
+                        f"shift down {shift} bits into LSB",
+                    )
+                )
             else:
                 instrs.append(("nop", None, f"{dest} already in LSB"))
 
@@ -1159,3 +1199,6 @@ class SequenceProgram:
         instructions = self.format_instructions(instrs, indentation=indentation)
         self.insert_instruction(instructions, label=label, indentation=indentation)
 
+    def __str__(self) -> str:
+        self.trim_sequence_program()
+        return self.seq_prog

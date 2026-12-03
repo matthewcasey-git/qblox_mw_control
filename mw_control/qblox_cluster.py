@@ -30,7 +30,6 @@ DEFAULT_NCO_FREQUENCY_HZ = 10e6
 
 
 class QBLOXCluster:
-
     """Manage a Qblox Cluster and its QCM sequencers.
 
     The driver discovers the connected modules, stores sequence data for each
@@ -108,8 +107,7 @@ class QBLOXCluster:
             self.module_num = len(self.modules)
 
             self.qcm_sequencers = [
-                getattr(self.qcm_module, f"sequencer{i}")
-                for i in range(NUM_SEQUENCERS)
+                getattr(self.qcm_module, f"sequencer{i}") for i in range(NUM_SEQUENCERS)
             ]
 
             # Track first-upload behavior independently for every sequencer.
@@ -351,9 +349,7 @@ class QBLOXCluster:
                 state.
         """
         if filename is None:
-            filename = (
-                f"{self.device_name} - M{module}S{sequencer}.json"
-            )
+            filename = f"{self.device_name} - M{module}S{sequencer}.json"
         folderpath = os.path.join(os.path.dirname(__file__), "program_logs")
         filepath = os.path.join(folderpath, filename)
 
@@ -368,7 +364,9 @@ class QBLOXCluster:
                 module,
                 sequencer,
             )
-            raise RuntimeError(f"Could not write sequence JSON to {filepath!r}") from exc
+            raise RuntimeError(
+                f"Could not write sequence JSON to {filepath!r}"
+            ) from exc
 
         try:
             self.load_json(filepath, module, sequencer)
@@ -385,7 +383,9 @@ class QBLOXCluster:
 
         return filepath
 
-    def load_json(self, filename: str | os.PathLike[str], module: int, sequencer: int) -> None:
+    def load_json(
+        self, filename: str | os.PathLike[str], module: int, sequencer: int
+    ) -> None:
         """Load a sequence JSON file and assign it to a sequencer.
 
         The first successful upload to a sequencer erases its existing program
@@ -442,7 +442,9 @@ class QBLOXCluster:
         self.sequences[module][sequencer] = loaded_sequence
         self.first_program[sequencer] = False
 
-    def config_cont_qcm(self, module: int, sequencer: int, all: bool = False, waveform_idx: int = 0):
+    def config_cont_qcm(
+        self, module: int, sequencer: int, all: bool = False, waveform_idx: int = 0
+    ):
         """Configure continuous AWG mode for the sequencer(s) on the specified module only if it's a QCM.
 
         If the module is not present or not a QCM-type module the function will
@@ -462,11 +464,15 @@ class QBLOXCluster:
         try:
             target_module = self.modules[module]
         except KeyError:
-            logger.warning(f"Module {module} not found in connected modules; skipping continuous QCM config")
+            logger.warning(
+                f"Module {module} not found in connected modules; skipping continuous QCM config"
+            )
             return
 
         if not getattr(target_module, "is_qcm_type", False):
-            logger.warning(f"Module {module} is not a QCM module; skipping continuous QCM config")
+            logger.warning(
+                f"Module {module} is not a QCM module; skipping continuous QCM config"
+            )
             return
 
         # Use the module's sequencer(s) for configuration
@@ -480,7 +486,9 @@ class QBLOXCluster:
             seq.cont_mode_en_awg_path0(True)
             seq.cont_mode_waveform_idx_awg_path0(waveform_idx)
 
-    def config_awg_qcm(self, module: int, sequencer: int, all: bool = False, sync: bool = True):
+    def config_awg_qcm(
+        self, module: int, sequencer: int, all: bool = False, sync: bool = True
+    ):
         """Configure AWG mode for sequencers on the specified module only if it's a QCM.
 
         If the module is not present or not a QCM-type module the function will
@@ -501,7 +509,9 @@ class QBLOXCluster:
         try:
             target_module = self.modules[module]
         except KeyError:
-            logger.warning(f"Module {module} not found in connected modules; skipping AWG config")
+            logger.warning(
+                f"Module {module} not found in connected modules; skipping AWG config"
+            )
             return
 
         # Check whether the module is a QCM-type module
@@ -515,14 +525,18 @@ class QBLOXCluster:
         if all:
             for i in range(6):
                 if sync:
-                    sequencers[i].sync_en(True) #IMPORTANT! This is how we sync up the different sequencers so they all start at the same time.
-                sequencers[i].mod_en_awg(True)  #IMPORTANT! This is where we enable modulation of the awg envelope with whatever frequency the nco is set to.
+                    sequencers[i].sync_en(
+                        True
+                    )  # IMPORTANT! This is how we sync up the different sequencers so they all start at the same time.
+                sequencers[i].mod_en_awg(
+                    True
+                )  # IMPORTANT! This is where we enable modulation of the awg envelope with whatever frequency the nco is set to.
         else:
             if sync:
                 sequencers[sequencer].sync_en(True)
             sequencers[sequencer].mod_en_awg(True)
 
-    def set_nco_qcm(self, module:int, sequencer:int, freq: float | None = None):
+    def set_nco_qcm(self, module: int, sequencer: int, freq: float | None = None):
         """Set the NCO frequency on a QCM sequencer if the module is present and is a QCM.
 
         Validates the module index and that the module is QCM-type. Also validates
@@ -545,41 +559,57 @@ class QBLOXCluster:
         try:
             target_module = self.modules[module]
         except KeyError:
-            logger.warning(f"Module {module} not found in connected modules; skipping NCO frequency set")
+            logger.warning(
+                f"Module {module} not found in connected modules; skipping NCO frequency set"
+            )
             return
 
         # Ensure the module is a QCM-type
         if not getattr(target_module, "is_qcm_type", False):
-            logger.warning(f"Module {module} is not a QCM module; skipping NCO frequency set")
+            logger.warning(
+                f"Module {module} is not a QCM module; skipping NCO frequency set"
+            )
             return
 
         # Validate frequency bounds
         if freq is None:
-            freq = self.qcm_nco_freq[sequencer]  # Use internal tracking of NCO frequency if not provided
+            freq = self.qcm_nco_freq[
+                sequencer
+            ]  # Use internal tracking of NCO frequency if not provided
         try:
             freq_val = float(freq)
         except (TypeError, ValueError):
-            logger.warning(f"Invalid frequency value provided: {freq}; skipping NCO frequency set")
+            logger.warning(
+                f"Invalid frequency value provided: {freq}; skipping NCO frequency set"
+            )
             return
 
         if not (-5e8 <= freq_val <= 5e8):
-            logger.warning(f"Frequency {freq_val} out of allowed range (-5e8 .. 5e8); skipping NCO frequency set")
+            logger.warning(
+                f"Frequency {freq_val} out of allowed range (-5e8 .. 5e8); skipping NCO frequency set"
+            )
             return
 
         # Apply NCO frequency to the specified sequencer on the target module
         try:
             seq = getattr(target_module, f"sequencer{sequencer}")
             seq.nco_freq(freq_val)
-            self.qcm_nco_freq[sequencer] = freq_val  # Update internal tracking of NCO frequency
+            self.qcm_nco_freq[sequencer] = (
+                freq_val  # Update internal tracking of NCO frequency
+            )
         except (TypeError, RuntimeError):
-            logger.warning(f"Failed to set NCO frequency on module {module} sequencer {sequencer}")
+            logger.warning(
+                f"Failed to set NCO frequency on module {module} sequencer {sequencer}"
+            )
             return
 
     def reset_outputs(self, module: int) -> None:
         """Disconnect all configured outputs on a connected module."""
         self.modules[module].disconnect_outputs()
 
-    def connect_qcm_seq(self, module: int, sequencer: int, connections: str, reset_outputs: bool = True):
+    def connect_qcm_seq(
+        self, module: int, sequencer: int, connections: str, reset_outputs: bool = True
+    ):
         """Connect a QCM sequencer using the provided connection string(s).
 
         The `connections` string may be a single connection or a comma-separated
@@ -609,30 +639,40 @@ class QBLOXCluster:
         try:
             target_module = self.modules[module]
         except KeyError:
-            logger.warning(f"Module {module} not found in connected modules; skipping connect_qcm_seq")
+            logger.warning(
+                f"Module {module} not found in connected modules; skipping connect_qcm_seq"
+            )
             return
 
         # Ensure the module is a QCM-type
         if not getattr(target_module, "is_qcm_type", False):
-            logger.warning(f"Module {module} is not a QCM module; skipping connect_qcm_seq")
+            logger.warning(
+                f"Module {module} is not a QCM module; skipping connect_qcm_seq"
+            )
             return
 
         # Validate connections string
         if not isinstance(connections, str) or not connections.strip():
-            logger.warning("Invalid connections string provided; expected non-empty string; skipping connect_qcm_seq")
+            logger.warning(
+                "Invalid connections string provided; expected non-empty string; skipping connect_qcm_seq"
+            )
             return
 
-        single_pattern = re.compile(r'^(in|out|io)(\d+)$')
-        pair_pattern = re.compile(r'^(in|out|io)(\d+)_(\d+)$')
+        single_pattern = re.compile(r"^(in|out|io)(\d+)$")
+        pair_pattern = re.compile(r"^(in|out|io)(\d+)_(\d+)$")
 
-        conn_list = [c.strip() for c in connections.split(',') if c.strip()]
+        conn_list = [c.strip() for c in connections.split(",") if c.strip()]
         if not conn_list:
-            logger.warning("No valid connection entries found; skipping connect_qcm_seq")
+            logger.warning(
+                "No valid connection entries found; skipping connect_qcm_seq"
+            )
             return
 
         for entry in conn_list:
             if not (single_pattern.match(entry) or pair_pattern.match(entry)):
-                logger.warning(f"Connection '{entry}' does not match required format; skipping connect_qcm_seq")
+                logger.warning(
+                    f"Connection '{entry}' does not match required format; skipping connect_qcm_seq"
+                )
                 return
 
         # All validations passed — perform disconnect/connect
@@ -641,16 +681,16 @@ class QBLOXCluster:
                 target_module.disconnect_outputs()
             target_module.connect_sequencer(sequencer, connections)
         except RuntimeError:
-            logger.warning(f"Failed to connect sequencer {sequencer} on module {module} with connections '{connections}'")
+            logger.warning(
+                f"Failed to connect sequencer {sequencer} on module {module} with connections '{connections}'"
+            )
             return
 
     def close(self) -> None:
         """Close the QCoDeS Cluster connection."""
         self.cluster.close()
 
-    def enable_LINQ(
-        self, LINQ_ID: int = 16, LINQ_sequencer: int = 5
-    ) -> None:
+    def enable_LINQ(self, LINQ_ID: int = 16, LINQ_sequencer: int = 5) -> None:
         """Route a QCM sequencer to the requested LINQ identifier.
 
         The method clears the Cluster router before adding the local route.
@@ -665,6 +705,3 @@ class QBLOXCluster:
         linq_sequencer = self.qcm_sequencers[LINQ_sequencer]
         self.qcm_module.set_local_route(LINQ_ID, [linq_sequencer])
         logger.log(self.qcm_module.get_router_config())
-
-
-

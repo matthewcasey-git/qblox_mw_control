@@ -96,8 +96,14 @@ def test_unknown_ramp_shape_raises_clear_error():
 def test_ramping_update_durations_sum_to_requested_duration():
     sequence = RecordingSequence()
 
-    add_ramping(sequence, final_amp=1_000, ramping_duration=101,
-                ramp_up=True, ramping_function="linear", label="MAIN")
+    add_ramping(
+        sequence,
+        final_amp=1_000,
+        ramping_duration=101,
+        ramp_up=True,
+        ramping_function="linear",
+        label="MAIN",
+    )
 
     assert sequence.updates == [34, 34, 33]
     assert sum(sequence.updates) == 101
@@ -123,9 +129,7 @@ def test_square_pulse_splits_long_hold_without_invalid_remainder():
 
 def test_square_pulse_rejects_ramp_longer_than_pulse():
     with pytest.raises(ValueError, match="cannot exceed"):
-        add_square_pulse(
-            RecordingSequence(), 100, 100, 20, 101, "linear", label="MAIN"
-        )
+        add_square_pulse(RecordingSequence(), 100, 100, 20, 101, "linear", label="MAIN")
 
 
 def test_jump_helper_requires_four_ordered_thresholds():

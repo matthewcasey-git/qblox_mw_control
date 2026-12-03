@@ -95,38 +95,27 @@ class SingleQubitClifford(Clifford):
 
     _gates_names_dict = {
         0: "I",
-
         1: "X_π/2 @ Y_-π/2 @ X_-π/2",
         2: "X_π/2 @ X_π/2 @ Y_π/2 @ Y_π/2",
         3: "X_π/2 @ Y_π/2 @ X_-π/2",
-
         4: "X_π",
         5: "X_π/2 @ Y_-π/2 @ X_π/2",
-
         6: "Y_π",
         7: "X_π/2 @ Y_π/2 @ X_π/2",
-
         8: "Y_π/2 @ X_π/2",
         9: "X_π @ Y_-π/2",
-
         10: "Y_π/2 @ X_-π/2",
         11: "Y_π/2",
-
         12: "Y_-π/2 @ X_-π/2",
         13: "X_π @ Y_π/2",
-
         14: "Y_-π/2 @ X_π/2",
         15: "Y_-π/2",
-
         16: "X_-π/2 @ Y_-π/2",
         17: "X_-π/2",
-
         18: "X_-π/2 @ Y_π/2",
         19: "X_-π/2 @ Y_π/2 @ Y_π/2",
-
         20: "X_π/2 @ Y_-π/2",
         21: "X_π/2 @ Y_π/2 @ Y_π/2",
-
         22: "X_π/2 @ Y_π/2",
         23: "X_π/2",
     }
@@ -188,9 +177,10 @@ class SingleQubitClifford(Clifford):
         unique_hash = crc32(pauli_transfer_matrix.astype(int))
         return unique_hash
 
-
     @classmethod
-    def get_inverse_clifford_index(cls, id: int, mode: Literal["index", "hash"] = "index") -> int:
+    def get_inverse_clifford_index(
+        cls, id: int, mode: Literal["index", "hash"] = "index"
+    ) -> int:
         """
         Return the index of the inverse Clifford gate.
 
